@@ -1,19 +1,24 @@
 {
     "team": [
         {
-            "name": "Team Member Name 1",
-            "email": "email@eng.pdn.ac.lk",
-            "eNumber": "E/yy/xxx"
+            "name": "K.A.D. Geethma Chandoopa",
+            "email": "e22180@eng.pdn.ac.lk",
+            "eNumber": "E/22/180"
         },
         {
-            "name": "Team Member Name 2",
-            "email": "email@eng.pdn.ac.lk",
-            "eNumber": "E/yy/xxx"
+            "name": "R.M.Y Hansira",
+            "email": "e22132@eng.pdn.ac.lk",
+            "eNumber": "E/22/132"
         },
         {
-            "name": "Team Member Name 3",
-            "email": "email@eng.pdn.ac.lk",
-            "eNumber": "E/yy/xxx"
+            "name": "H.P.A. Gunawardane",
+            "email": "e22126@eng.pdn.ac.lk",
+            "eNumber": "E/22/126"
+        },
+        {
+            "name": "S.L.Y. Prabudhika",
+            "email": "e22288@eng.pdn.ac.lk",
+            "eNumber": "E/22/288"
         }
     ],
     "supervisors": [
