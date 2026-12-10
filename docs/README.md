@@ -28,12 +28,9 @@ title: Movement-Aware Intelligent ECG Monitoring System
 
 ## Project Image
 
-```{=html}
-<!-- Replace this placeholder with a photograph of the completed prototype. -->
-```
-![Project hardware prototype](assets/img/project-image-placeholder.png)
+![Smart ECG Vest Product Showcase](./images/Smart%20ECG%20Vest%20Product%20Showcase.png)
 
-*Figure 1: Final hardware prototype (to be added after implementation).*
+*Figure 1: Smart ECG Vest product showcase.*
 
 ## Table of Contents
 
@@ -135,26 +132,7 @@ The final device is intended to:
 
 ### Architecture diagram
 
-``` mermaid
-flowchart TD
-    A[ECG electrodes] --> B[ECG acquisition module]
-    C[Motion sensor] --> D[Accelerometer data]
-    B --> E[ESP32 DevKit V1]
-    D --> E
-    E --> F[Timestamped ECG and motion samples]
-    F --> G[Stage 1: MQTT data streaming]
-    G --> H[Python processing pipeline]
-    H --> I[Preprocessing and synchronisation]
-    I --> J[Motion-aware denoising]
-    J --> K[Signal-quality assessment]
-    K --> L[Heartbeat detection and ML classification]
-    L --> M[Decision logic and status output]
-    M --> N[Evaluation and visualisation]
-    L -. model optimisation .-> O[Stage 2: embedded inference]
-    O --> P[ESP32 local processing]
-    P --> Q[LED / buzzer alert]
-    P --> R[Optional MQTT reporting]
-```
+![Movement-Aware ECG Architecture Diagram](./images/Movement-Aware%20ECG%20Architecture%20Diagram.png)
 
 *Figure 2: Proposed system architecture. Stage 1 supports development
 and evaluation on a computer; Stage 2 targets local embedded inference.*
@@ -385,8 +363,7 @@ performance will be updated using measured experimental results.
 
 ## Links
 
--   **GitHub Repository:** [e22-3yp-Pulse-Care](https://github.com/)
-    `<!-- Replace https://github.com/ with the actual repository URL once it is created or confirm the repository owner. -->`{=html}
+-   **GitHub Repository:** [e22-3yp-Pulse-Care](https://github.com/cepdnaclk/e22-3yp-Pulse-Care.git)
 -   **Department of Computer Engineering:** [University of
     Peradeniya](https://www.pdn.ac.lk/)
 
