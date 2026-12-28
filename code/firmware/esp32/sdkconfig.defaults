@@ -1,0 +1,17 @@
+# Pulse Care ESP32 DevKit V1 default configuration
+# Provisional defaults for Stage 1 software foundation.
+
+CONFIG_IDF_TARGET="esp32"
+
+# 1 kHz FreeRTOS tick allows 4 ms delays for 250 Hz provisional sampling.
+CONFIG_FREERTOS_HZ=1000
+
+# Keep main task stack generous for sensor pipeline logging and future stages.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+
+# Keep C++ binary lean for future embedded ML deployment.
+CONFIG_COMPILER_CXX_EXCEPTIONS=n
+CONFIG_COMPILER_CXX_RTTI=n
+
+# Logging verbosity during development.
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

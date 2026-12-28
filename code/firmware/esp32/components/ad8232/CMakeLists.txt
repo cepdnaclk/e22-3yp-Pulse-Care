@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "src/ad8232_driver.cpp"
+        "src/ad8232_sim.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        data_acquisition
+)
