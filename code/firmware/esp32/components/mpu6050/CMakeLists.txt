@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "src/mpu6050_driver.cpp"
+        "src/mpu6050_sim.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        data_acquisition
+)

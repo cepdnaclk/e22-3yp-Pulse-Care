@@ -1,0 +1,10 @@
+idf_component_register(
+    SRCS
+        "main.cpp"
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        data_acquisition
+        ad8232
+        mpu6050
+)

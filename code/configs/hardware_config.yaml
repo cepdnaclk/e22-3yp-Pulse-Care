@@ -1,0 +1,57 @@
+# Pulse Care - Hardware and Acquisition Configuration (Provisional)
+#
+# Status: STAGE 1 - Software foundation with simulated sensors.
+# Note: AD8232 and MPU6050 are proposed modules, not confirmed final hardware.
+#       Verify GPIO/I2C assignments, voltage levels, and sampling rates against
+#       final purchased hardware and Stage 2 dataset audit before Stage 11.
+
+board:
+  name: "ESP32 DevKit V1"
+  idf_target: "esp32"
+  note: "Classic ESP32 DevKit V1 as currently documented in docs/README.md"
+
+acquisition:
+  # Provisional sampling rate for Stage 1 simulation/acquisition foundation.
+  # Will be revisited in Stage 2/3 after auditing MIT-BIH (360 Hz), NSTDB, and ScientISST MOVE.
+  sampling_rate_hz: 250
+  sample_interval_us: 4000
+  ring_buffer_capacity: 512
+  use_simulated_sensors: true
+
+ecg_sensor:
+  module: "AD8232"
+  status: "proposed"
+  interface: "ADC"
+  # ADC1 channels are safe to use alongside Wi-Fi on ESP32 DevKit V1.
+  output_gpio: 36          # VP / ADC1_CH0 (provisional)
+  lo_plus_gpio: 32         # Leads-off detect + (provisional)
+  lo_minus_gpio: 33        # Leads-off detect - (provisional)
+  adc_resolution_bits: 12
+  adc_ref_voltage_v: 3.3
+  baseline_voltage_v: 1.65
+
+motion_sensor:
+  module: "MPU6050"
+  status: "proposed"
+  interface: "I2C"
+  i2c_port: 0
+  i2c_address: "0x68"
+  sda_gpio: 21             # Provisional default ESP32 I2C SDA
+  scl_gpio: 22             # Provisional default ESP32 I2C SCL
+  i2c_freq_hz: 400000
+  accel_range_g: 4
+
+alerts:
+  status: "proposed"
+  warning_led_gpio: 2      # On-board LED placeholder on many DevKit V1 boards
+  buzzer_gpio: 25          # Provisional
+
+simulation:
+  default_heart_rate_bpm: 72.0
+  default_ecg_amplitude_mv: 1.0
+  default_baseline_drift_mv: 0.08
+  default_ecg_noise_std_mv: 0.02
+  default_motion_artifact_gain: 0.25
+  default_activity_mode: "REST"  # REST | WALKING | RUNNING
+  default_accel_noise_std_g: 0.02
+  random_seed: 42
