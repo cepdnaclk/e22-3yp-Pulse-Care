@@ -1,161 +1,147 @@
 /**
  * @file main.cpp
- * @brief Pulse Care ESP32 firmware entry point (Stage 1 software foundation).
+ * @brief Pulse Care two-ESP32 hardware-free simulation entry point.
  *
- * Uses simulated AD8232 ECG and MPU6050 accelerometer drivers behind abstract
- * IEcgSensor / IAccelSensor interfaces so physical hardware can be plugged in
- * during Stage 11 without changing the acquisition pipeline.
- *
- * Compiles under:
- *   1. ESP-IDF (target: esp32, ESP32 DevKit V1) via app_main().
- *   2. Host C++17 compiler (g++) via main() for hardware-free verification.
+ * Runs both Virtual ESP32 Board 1 (acquisition + transmit) and Virtual ESP32
+ * Board 2 (receive + validate + independent multi-rate buffers) over an
+ * in-memory SimulatedTransport. Compiles under ESP-IDF (app_main) and desktop
+ * C++17 compilers (main) without external dependencies.
  */
 
 #include <cstdint>
 #include <cstdio>
 
+#include "acquisition_board.hpp"
 #include "ad8232_sim.hpp"
-#include "data_acquisition.hpp"
 #include "mpu6050_sim.hpp"
+#include "processing_board.hpp"
+#include "spo2_sim.hpp"
+#include "transport.hpp"
 
 #ifdef ESP_PLATFORM
 #include "esp_log.h"
-#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #endif
 
 namespace {
 
-constexpr uint32_t kSamplingRateHz = 250U;
-constexpr char kTag[] = "pulse_care_main";
+constexpr char kTag[] = "pulse_care_sim";
 
-void log_sample(const pulse_care::SensorSample& sample) {
-#ifdef ESP_PLATFORM
-    ESP_LOGI(kTag,
-             "seq=%lu t=%llu us ecg=%.3f mV adc=%u accel=(%.3f, %.3f, %.3f) g valid=%d",
-             static_cast<unsigned long>(sample.sequence_id),
-             static_cast<unsigned long long>(sample.timestamp_us),
-             static_cast<double>(sample.ecg_mv),
-             static_cast<unsigned int>(sample.ecg_raw_adc),
-             static_cast<double>(sample.accel_x_g),
-             static_cast<double>(sample.accel_y_g),
-             static_cast<double>(sample.accel_z_g),
-             sample.valid ? 1 : 0);
-#else
-    std::printf("[%s] seq=%lu t=%llu us ecg=%.3f mV adc=%u accel=(%.3f, %.3f, %.3f) g valid=%d\n",
-                kTag,
-                static_cast<unsigned long>(sample.sequence_id),
-                static_cast<unsigned long long>(sample.timestamp_us),
-                static_cast<double>(sample.ecg_mv),
-                static_cast<unsigned int>(sample.ecg_raw_adc),
-                static_cast<double>(sample.accel_x_g),
-                static_cast<double>(sample.accel_y_g),
-                static_cast<double>(sample.accel_z_g),
-                sample.valid ? 1 : 0);
-#endif
-}
-
-#ifdef ESP_PLATFORM
-void acquisition_task(void* arg) {
-    (void)arg;
+void run_two_board_demo(uint32_t duration_ms) {
     pulse_care::SimulatedEcgSensor ecg_sensor{};
     pulse_care::SimulatedMpu6050Sensor accel_sensor{};
-    pulse_care::AcquisitionConfig acq_config{};
-    acq_config.sampling_rate_hz = kSamplingRateHz;
+    pulse_care::SimulatedSpo2Sensor spo2_sensor{};
+    pulse_care::SimulatedTransport transport{};
 
-    pulse_care::DataAcquisitionPipeline pipeline(ecg_sensor, accel_sensor, acq_config);
-    const pulse_care::SensorStatus init_status = pipeline.init();
-    if (init_status != pulse_care::SensorStatus::OK) {
-        ESP_LOGE(kTag,
-                 "Failed to initialize acquisition pipeline: %s",
-                 pulse_care::sensor_status_to_string(init_status));
-        vTaskDelete(nullptr);
+    pulse_care::AcquisitionBoardConfig b1_cfg{};
+    b1_cfg.ecg_rate_hz = 250U;     // 4 ms interval (provisional)
+    b1_cfg.accel_rate_hz = 100U;   // 10 ms interval (provisional)
+    b1_cfg.spo2_rate_hz = 1U;      // 1000 ms interval (provisional)
+    b1_cfg.is_simulated = true;
+
+    pulse_care::ProcessingBoardConfig b2_cfg{};
+    b2_cfg.comm_timeout_us = 200000ULL;
+
+    pulse_care::AcquisitionBoard board1(
+        ecg_sensor, accel_sensor, spo2_sensor, transport, b1_cfg);
+    pulse_care::ProcessingBoard board2(transport, b2_cfg);
+
+    if (board1.init() != pulse_care::SensorStatus::OK ||
+        board2.init() != pulse_care::SensorStatus::OK) {
+#ifdef ESP_PLATFORM
+        ESP_LOGE(kTag, "Two-board simulation failed to initialize.");
+#else
+        std::fprintf(stderr, "[%s] Two-board simulation failed to initialize.\n", kTag);
+#endif
         return;
     }
 
-    ESP_LOGI(kTag,
-             "Pulse Care Stage 1 started (target=ESP32, fs=%lu Hz, ecg=%s, accel=%s)",
-             static_cast<unsigned long>(kSamplingRateHz),
-             ecg_sensor.name(),
-             accel_sensor.name());
+    for (uint32_t t_ms = 0U; t_ms <= duration_ms; ++t_ms) {
+        const uint64_t now_us = static_cast<uint64_t>(t_ms) * 1000ULL;
+        pulse_care::TelemetryPacket pkt{};
+        bool sent = false;
+        (void)board1.step(now_us, pkt, sent);
+        transport.tick();
 
-    const TickType_t period_ticks = pdMS_TO_TICKS(1000U / kSamplingRateHz);
-    TickType_t last_wake_tick = xTaskGetTickCount();
-
-    while (true) {
-        const uint64_t timestamp_us = static_cast<uint64_t>(esp_timer_get_time());
-        pulse_care::SensorSample sample{};
-        const pulse_care::SensorStatus status =
-            pipeline.acquire_sample(timestamp_us, sample);
-
-        if (status != pulse_care::SensorStatus::OK) {
-            ESP_LOGW(kTag,
-                     "Acquisition error: %s",
-                     pulse_care::sensor_status_to_string(status));
-        } else if ((sample.sequence_id % kSamplingRateHz) == 0U) {
-            // Log once per second during Stage 1 verification.
-            log_sample(sample);
-        }
-
-        // Keep ring buffer drained in Stage 1 until Stage 10 adds on-device DSP/ML.
-        pulse_care::SensorSample drained{};
-        while (pipeline.pop_sample(drained)) {
-        }
-
-        vTaskDelayUntil(&last_wake_tick, period_ticks);
+        std::size_t processed = 0U;
+        (void)board2.poll(now_us, processed);
     }
-}
+
+    const pulse_care::AcquisitionBoardStats b1 = board1.stats();
+    const pulse_care::ProcessingBoardStats b2 = board2.stats();
+    const pulse_care::ProcessingSnapshot snap = board2.latest_snapshot();
+
+#ifdef ESP_PLATFORM
+    ESP_LOGI(kTag,
+             "Board1 tx=%lu (ecg=%lu accel=%lu spo2=%lu) | "
+             "Board2 valid=%lu corrupt=%lu missing=%lu dup=%lu ooo=%lu | "
+             "Buffers ecg=%lu accel=%lu spo2=%lu | "
+             "Latest SpO2=%.1f%% PR=%.1f bpm (SIMULATED)",
+             static_cast<unsigned long>(b1.packets_sent),
+             static_cast<unsigned long>(b1.ecg_samples),
+             static_cast<unsigned long>(b1.accel_samples),
+             static_cast<unsigned long>(b1.spo2_samples),
+             static_cast<unsigned long>(b2.packets_valid),
+             static_cast<unsigned long>(b2.packets_corrupted),
+             static_cast<unsigned long>(b2.packets_missing),
+             static_cast<unsigned long>(b2.packets_duplicate),
+             static_cast<unsigned long>(b2.packets_out_of_order),
+             static_cast<unsigned long>(board2.ecg_buffered_count()),
+             static_cast<unsigned long>(board2.accel_buffered_count()),
+             static_cast<unsigned long>(board2.spo2_buffered_count()),
+             static_cast<double>(snap.spo2.spo2_percent),
+             static_cast<double>(snap.spo2.pulse_rate_bpm));
+#else
+    std::printf(
+        "[%s] Two-board demo complete (%lu ms, ALL DATA SIMULATED)\n"
+        "  Board 1 (Acquisition): packets_sent=%lu ecg=%lu accel=%lu spo2=%lu errors=%lu\n"
+        "  Board 2 (Processing):  valid=%lu corrupt=%lu missing=%lu dup=%lu ooo=%lu link_ok=%d\n"
+        "  Board 2 Buffers:       ecg=%lu accel=%lu spo2=%lu\n"
+        "  Latest Snapshot:       ecg=%.3f mV (t=%llu us) | "
+        "accel=(%.3f, %.3f, %.3f) g (t=%llu us) | "
+        "spo2=%.2f%% pr=%.1f bpm (t=%llu us, sim=%d)\n",
+        kTag,
+        static_cast<unsigned long>(duration_ms),
+        static_cast<unsigned long>(b1.packets_sent),
+        static_cast<unsigned long>(b1.ecg_samples),
+        static_cast<unsigned long>(b1.accel_samples),
+        static_cast<unsigned long>(b1.spo2_samples),
+        static_cast<unsigned long>(b1.send_errors),
+        static_cast<unsigned long>(b2.packets_valid),
+        static_cast<unsigned long>(b2.packets_corrupted),
+        static_cast<unsigned long>(b2.packets_missing),
+        static_cast<unsigned long>(b2.packets_duplicate),
+        static_cast<unsigned long>(b2.packets_out_of_order),
+        b2.comm_link_ok ? 1 : 0,
+        static_cast<unsigned long>(board2.ecg_buffered_count()),
+        static_cast<unsigned long>(board2.accel_buffered_count()),
+        static_cast<unsigned long>(board2.spo2_buffered_count()),
+        static_cast<double>(snap.ecg.ecg_mv),
+        static_cast<unsigned long long>(snap.ecg.timestamp_us),
+        static_cast<double>(snap.accel.ax_g),
+        static_cast<double>(snap.accel.ay_g),
+        static_cast<double>(snap.accel.az_g),
+        static_cast<unsigned long long>(snap.accel.timestamp_us),
+        static_cast<double>(snap.spo2.spo2_percent),
+        static_cast<double>(snap.spo2.pulse_rate_bpm),
+        static_cast<unsigned long long>(snap.spo2.timestamp_us),
+        snap.spo2.is_simulated ? 1 : 0);
 #endif
+}
 
 }  // namespace
 
 #ifdef ESP_PLATFORM
 extern "C" void app_main(void) {
-    xTaskCreate(acquisition_task, "acq_task", 4096U, nullptr, 5, nullptr);
+    run_two_board_demo(1000U);
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(1000U));
+    }
 }
 #else
 int main() {
-    pulse_care::SimulatedEcgSensor ecg_sensor{};
-    pulse_care::SimulatedMpu6050Sensor accel_sensor{};
-    pulse_care::AcquisitionConfig acq_config{};
-    acq_config.sampling_rate_hz = kSamplingRateHz;
-
-    pulse_care::DataAcquisitionPipeline pipeline(ecg_sensor, accel_sensor, acq_config);
-    const pulse_care::SensorStatus init_status = pipeline.init();
-    if (init_status != pulse_care::SensorStatus::OK) {
-        std::fprintf(stderr,
-                     "Pipeline init failed: %s\n",
-                     pulse_care::sensor_status_to_string(init_status));
-        return 1;
-    }
-
-    const uint64_t interval_us = pipeline.sample_interval_us();
-    constexpr uint32_t kDemoSamples = 250U;  // 1 second of simulated data
-    for (uint32_t i = 0U; i < kDemoSamples; ++i) {
-        const uint64_t timestamp_us = static_cast<uint64_t>(i) * interval_us;
-        pulse_care::SensorSample sample{};
-        const pulse_care::SensorStatus status =
-            pipeline.acquire_sample(timestamp_us, sample);
-        if (status != pulse_care::SensorStatus::OK) {
-            std::fprintf(stderr,
-                         "Acquire failed at sample %lu: %s\n",
-                         static_cast<unsigned long>(i),
-                         pulse_care::sensor_status_to_string(status));
-            return 1;
-        }
-        if ((i % 50U) == 0U) {
-            log_sample(sample);
-        }
-    }
-
-    const pulse_care::AcquisitionStats s = pipeline.stats();
-    std::printf("[%s] Host demo complete: total=%lu valid=%lu invalid=%lu dropped=%lu\n",
-                kTag,
-                static_cast<unsigned long>(s.total_samples),
-                static_cast<unsigned long>(s.valid_samples),
-                static_cast<unsigned long>(s.invalid_samples),
-                static_cast<unsigned long>(s.dropped_samples));
+    run_two_board_demo(1000U);
     return 0;
 }
 #endif

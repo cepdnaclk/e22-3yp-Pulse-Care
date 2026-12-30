@@ -7,4 +7,8 @@ idf_component_register(
         data_acquisition
         ad8232
         mpu6050
+        spo2
+        board_comm
+        acquisition_board
+        processing_board
 )

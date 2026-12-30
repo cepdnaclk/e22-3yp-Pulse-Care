@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "src/packet_protocol.cpp"
+        "src/transport.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        data_acquisition
+)
