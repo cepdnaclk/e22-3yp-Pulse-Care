@@ -7,7 +7,8 @@
 namespace pulse_care {
 
 /**
- * @brief Standard status codes shared across sensor drivers and acquisition.
+ * @brief Standard status codes shared across sensor drivers, acquisition,
+ *        communication, and board modules.
  *
  * Kept independent of ESP-IDF esp_err_t so components can be unit tested on
  * the host machine without requiring the ESP-IDF toolchain.
@@ -19,7 +20,12 @@ enum class SensorStatus : uint8_t {
     ERR_HARDWARE_FAULT,
     ERR_NOT_IMPLEMENTED,
     ERR_BUFFER_FULL,
-    ERR_BUFFER_EMPTY
+    ERR_BUFFER_EMPTY,
+    ERR_CRC_MISMATCH,
+    ERR_INVALID_PACKET,
+    ERR_UNSUPPORTED_VERSION,
+    ERR_TRANSPORT_FAILURE,
+    ERR_TIMEOUT
 };
 
 /**
@@ -54,7 +60,25 @@ struct AccelReading {
 };
 
 /**
+ * @brief Generic SpO2 and optional pulse-rate sample.
+ *
+ * Note: The physical SpO2 sensor model is not yet confirmed. Readings produced
+ * by SimulatedSpo2Sensor explicitly set is_simulated = true and must never be
+ * treated as real physiological measurements.
+ */
+struct Spo2Reading {
+    uint64_t timestamp_us = 0;
+    float spo2_percent = 0.0f;
+    float pulse_rate_bpm = 0.0f;
+    bool pulse_rate_valid = false;
+    bool valid = false;
+    bool is_simulated = false;
+};
+
+/**
  * @brief Synchronized ECG + accelerometer sample with common timestamp.
+ *
+ * Preserved for Stage 1 single-rate acquisition pipeline compatibility.
  */
 struct SensorSample {
     uint32_t sequence_id = 0;
@@ -100,6 +124,21 @@ public:
     virtual bool is_simulated() const = 0;
 };
 
+/**
+ * @brief Generic hardware-agnostic interface for SpO2 acquisition.
+ *
+ * Keeps the physical SpO2 sensor model decoupled until hardware is confirmed.
+ */
+class ISpo2Sensor {
+public:
+    virtual ~ISpo2Sensor() = default;
+    virtual SensorStatus init() = 0;
+    virtual SensorStatus read(uint64_t timestamp_us, Spo2Reading& out) = 0;
+    virtual SensorStatus reset() = 0;
+    virtual const char* name() const = 0;
+    virtual bool is_simulated() const = 0;
+};
+
 inline const char* sensor_status_to_string(SensorStatus status) {
     switch (status) {
         case SensorStatus::OK: return "OK";
@@ -109,6 +148,11 @@ inline const char* sensor_status_to_string(SensorStatus status) {
         case SensorStatus::ERR_NOT_IMPLEMENTED: return "ERR_NOT_IMPLEMENTED";
         case SensorStatus::ERR_BUFFER_FULL: return "ERR_BUFFER_FULL";
         case SensorStatus::ERR_BUFFER_EMPTY: return "ERR_BUFFER_EMPTY";
+        case SensorStatus::ERR_CRC_MISMATCH: return "ERR_CRC_MISMATCH";
+        case SensorStatus::ERR_INVALID_PACKET: return "ERR_INVALID_PACKET";
+        case SensorStatus::ERR_UNSUPPORTED_VERSION: return "ERR_UNSUPPORTED_VERSION";
+        case SensorStatus::ERR_TRANSPORT_FAILURE: return "ERR_TRANSPORT_FAILURE";
+        case SensorStatus::ERR_TIMEOUT: return "ERR_TIMEOUT";
         default: return "ERR_UNKNOWN";
     }
 }

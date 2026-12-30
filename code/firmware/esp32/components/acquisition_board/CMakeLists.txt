@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "src/acquisition_board.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        data_acquisition
+        board_comm
+)

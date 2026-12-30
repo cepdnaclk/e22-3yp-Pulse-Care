@@ -1,0 +1,9 @@
+idf_component_register(
+    SRCS
+        "src/spo2_driver.cpp"
+        "src/spo2_sim.cpp"
+    INCLUDE_DIRS
+        "include"
+    REQUIRES
+        data_acquisition
+)

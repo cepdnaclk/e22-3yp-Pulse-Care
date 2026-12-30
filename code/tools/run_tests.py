@@ -1,9 +1,10 @@
 """Run Pulse Care automated tests available in the current environment.
 
-Stage 1 scope:
-- Python unit tests under code/tests/firmware_tests/
+Scope:
+- All Python unit/integration tests under code/tests/firmware_tests/
+  (includes preserved Stage 1 simulator tests + two-ESP32 architecture tests)
 - Host-side C++17 unit tests under code/firmware/esp32/tests/
-  (uses g++ if working, otherwise falls back to MSVC cl.exe / vcvars64.bat on Windows).
+  (test_stage1.cpp and test_two_board.cpp; uses g++ if working, else MSVC cl.exe).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ CODE_DIR = Path(__file__).resolve().parents[1]
 
 
 def run_python_tests() -> int:
-    print("=== Running Python simulator/firmware tests ===", flush=True)
+    print("=== Running Python simulator & two-board tests ===", flush=True)
     cmd = [
         sys.executable,
         "-m",
@@ -31,15 +32,15 @@ def run_python_tests() -> int:
     return subprocess.run(cmd, check=False).returncode
 
 
-def _cpp_paths() -> tuple[list[Path], list[Path]]:
+def _cpp_targets() -> list[tuple[str, list[Path], list[Path]]]:
     esp32_dir = CODE_DIR / "firmware" / "esp32"
     components = esp32_dir / "components"
-    include_dirs = [
+    stage1_inc = [
         components / "data_acquisition" / "include",
         components / "ad8232" / "include",
         components / "mpu6050" / "include",
     ]
-    sources = [
+    stage1_src = [
         components / "data_acquisition" / "src" / "data_acquisition.cpp",
         components / "ad8232" / "src" / "ad8232_driver.cpp",
         components / "ad8232" / "src" / "ad8232_sim.cpp",
@@ -47,16 +48,40 @@ def _cpp_paths() -> tuple[list[Path], list[Path]]:
         components / "mpu6050" / "src" / "mpu6050_sim.cpp",
         esp32_dir / "tests" / "test_stage1.cpp",
     ]
-    return include_dirs, sources
+
+    two_board_inc = stage1_inc + [
+        components / "spo2" / "include",
+        components / "board_comm" / "include",
+        components / "acquisition_board" / "include",
+        components / "processing_board" / "include",
+    ]
+    two_board_src = [
+        components / "data_acquisition" / "src" / "data_acquisition.cpp",
+        components / "ad8232" / "src" / "ad8232_driver.cpp",
+        components / "ad8232" / "src" / "ad8232_sim.cpp",
+        components / "mpu6050" / "src" / "mpu6050_driver.cpp",
+        components / "mpu6050" / "src" / "mpu6050_sim.cpp",
+        components / "spo2" / "src" / "spo2_driver.cpp",
+        components / "spo2" / "src" / "spo2_sim.cpp",
+        components / "board_comm" / "src" / "packet_protocol.cpp",
+        components / "board_comm" / "src" / "transport.cpp",
+        components / "acquisition_board" / "src" / "acquisition_board.cpp",
+        components / "processing_board" / "src" / "processing_board.cpp",
+        esp32_dir / "tests" / "test_two_board.cpp",
+    ]
+    return [
+        ("test_stage1", stage1_inc, stage1_src),
+        ("test_two_board", two_board_inc, two_board_src),
+    ]
 
 
-def _try_gpp(include_dirs: list[Path], sources: list[Path]) -> int | None:
+def _try_gpp(name: str, include_dirs: list[Path], sources: list[Path]) -> int | None:
     gpp = shutil.which("g++")
     if not gpp:
         return None
 
     with tempfile.TemporaryDirectory() as tmp:
-        exe_name = "test_stage1.exe" if sys.platform.startswith("win") else "test_stage1"
+        exe_name = f"{name}.exe" if sys.platform.startswith("win") else name
         exe_path = Path(tmp) / exe_name
         compile_cmd = [
             gpp,
@@ -98,7 +123,7 @@ def _find_vcvars64() -> Path | None:
     return None
 
 
-def _try_msvc(include_dirs: list[Path], sources: list[Path]) -> int | None:
+def _try_msvc(name: str, include_dirs: list[Path], sources: list[Path]) -> int | None:
     if not sys.platform.startswith("win"):
         return None
 
@@ -109,7 +134,7 @@ def _try_msvc(include_dirs: list[Path], sources: list[Path]) -> int | None:
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
-        exe_path = tmp_path / "test_stage1.exe"
+        exe_path = tmp_path / f"{name}.exe"
         obj_dir = str(tmp_path) + "\\\\"
         inc_flags = " ".join(f'/I "{inc}"' for inc in include_dirs)
         src_flags = " ".join(f'"{src}"' for src in sources)
@@ -121,24 +146,27 @@ def _try_msvc(include_dirs: list[Path], sources: list[Path]) -> int | None:
             f'/Fo"{obj_dir}" /Fe:"{exe_path}" || exit /b 1'
         )
         bat_lines.append(f'"{exe_path}" || exit /b 1')
-        bat_path = tmp_path / "run_msvc_tests.bat"
+        bat_path = tmp_path / f"run_{name}.bat"
         bat_path.write_text("\r\n".join(bat_lines) + "\r\n", encoding="utf-8")
         return subprocess.run(["cmd.exe", "/d", "/c", str(bat_path)], check=False).returncode
 
 
 def run_cpp_host_tests() -> int:
-    print("=== Compiling and running C++ host-side unit tests ===", flush=True)
-    include_dirs, sources = _cpp_paths()
+    for name, include_dirs, sources in _cpp_targets():
+        print(f"=== Compiling and running C++ host test: {name} ===", flush=True)
+        gpp_rc = _try_gpp(name, include_dirs, sources)
+        if gpp_rc is not None:
+            if gpp_rc != 0:
+                return gpp_rc
+            continue
 
-    gpp_rc = _try_gpp(include_dirs, sources)
-    if gpp_rc is not None:
-        return gpp_rc
+        msvc_rc = _try_msvc(name, include_dirs, sources)
+        if msvc_rc is not None:
+            if msvc_rc != 0:
+                return msvc_rc
+            continue
 
-    msvc_rc = _try_msvc(include_dirs, sources)
-    if msvc_rc is not None:
-        return msvc_rc
-
-    print("=== SKIP: No working C++17 host compiler found ===", flush=True)
+        print(f"=== SKIP: No working C++17 host compiler found for {name} ===", flush=True)
     return 0
 
 
