@@ -15,7 +15,7 @@
 | Stage 0 | Repository Inspection and Project Setup | **Completed** |
 | Stage 1 | ESP32 Software Foundation (Single-Board Baseline) | **Completed & Host-Tested (committed as `44d5d7c`)** |
 | Stage 1B | Hardware-Free Two-ESP32 Architecture Update (Board 1 → Transport → Board 2 + SpO2) | **Implemented & Host-Tested (ESP-IDF builds pending installation)** |
-| Stage 2 | Dataset Exploration and ML Environment | Pending |
+| Stage 2 | Dataset Exploration and ML Environment | **Colab Notebook & Helpers Ready (Real dataset execution pending)** |
 | Stage 3 | Preprocessing and Data Preparation | Pending |
 | Stage 4 | LMS Adaptive Filtering | Pending (runs on Board 2) |
 | Stage 5 | Signal Quality Assessment | Pending (runs on Board 2) |
@@ -130,7 +130,38 @@
 - **Stage 2+ not started:** Dataset exploration, preprocessing, LMS adaptive filtering, SQA, R-peak detection, beat segmentation, and 1D CNN remain pending.
 
 ### Next Recommended Task
-Review the two-ESP32 changes and approve either:
-1. Committing/pushing this two-ESP32 architecture update on `feature/esp32-lms-cnn`, and/or
-2. Installing ESP-IDF v5.x to verify `idf.py build` on both `board1_acquisition/` and `board2_processing/`, or
-3. Proceeding to **Stage 2 – Dataset Exploration and ML Environment**.
+1. Upload/sync `code/ml/stage2_dataset_exploration/` and confirm your three datasets in Google Drive (`scientisst_move/`, `mitdb/`, `nstdb/`).
+2. Run `Pulse_Care_Stage2_Dataset_Exploration.ipynb` in Google Colab, save outputs to `plots/` and `reports/dataset_exploration_report.md`, and share the generated report before proceeding to **Stage 3 – Preprocessing and Data Preparation**.
+
+---
+
+## Stage 2 – Dataset Exploration and ML Environment (Colab Notebook & Helpers Ready; Dataset Run Pending)
+
+### Scope & Safety Verification
+- **Stage 1 untouched:** Zero modifications under `code/firmware/`, `code/simulator/`, `code/configs/`, `code/tests/firmware_tests/`, or `code/tools/`.
+- **No LMS or CNN implemented:** Deferred to Stages 4 and 7.
+- **No fabricated statistics:** `data/raw/`, `data/processed/`, and `data/sample_data/` inside this repo contain only `.gitkeep`. Real dataset files are stored externally (Google Drive / user-local) and have **not** been inspected yet.
+
+### Files Created / Modified
+- `code/ml/requirements.txt` (populated) – Stage 2 Python dependencies (`numpy`, `pandas`, `matplotlib`, `scipy`, `wfdb`, `scikit-learn`, `seaborn`, `PyYAML`).
+- `data/README.md` (populated) – Google Drive storage layout, git-ignore policy, and dataset notes.
+- `code/ml/stage2_dataset_exploration/README.md` (new) – Colab setup and local helper test instructions.
+- `code/ml/stage2_dataset_exploration/scripts/dataset_loaders.py` (new) – dynamic directory tree auditing, WFDB record/header/annotation loaders, tabular CSV/TSV/TXT loader with OpenSignals `# {...}` metadata parsing and timestamp-based `fs` estimation, NSTDB clean/noisy pair matching (no hardcoded paths or assumed sampling rates).
+- `code/ml/stage2_dataset_exploration/scripts/dataset_statistics.py` (new) – descriptive signal stats, missing/NaN/Inf integrity checks, SNR (dB), RMSE, PRD (%), and MIT-BIH symbol summary (reference descriptions only, not CNN classes).
+- `code/ml/stage2_dataset_exploration/scripts/signal_visualization.py` (new) – reusable plotting helpers for ECG+accel, annotated ECG, annotation distribution, clean vs. noisy + residual, and NSTDB noise channels.
+- `code/ml/stage2_dataset_exploration/notebooks/Pulse_Care_Stage2_Dataset_Exploration.ipynb` (new) – 15-cell Google Colab / local notebook covering environment install, Drive mount, path config, Task 1 tree audit, ScientISST MOVE, MIT-BIH Arrhythmia, NSTDB, and auto-generated comparison report.
+- `code/ml/stage2_dataset_exploration/reports/dataset_exploration_report.md` (new) – report template clearly marked `PENDING EXECUTION ON REAL DATASETS` with zero fabricated numbers.
+- `code/ml/stage2_dataset_exploration/plots/.gitkeep` (new) – placeholder for exported Colab plots.
+- `code/tests/dataset_tests/test_stage2_helpers.py` (new) – synthetic unit tests verifying loaders, stats/metrics, plot export, and notebook JSON/Python syntax.
+
+### Local Environment & Test Results
+- Installed locally (Python 3.13): `numpy` 2.2.6, `pandas` 2.3.2, `matplotlib` 3.10.5, `scipy` 1.16.1, `scikit-learn` 1.7.1, `seaborn` 0.13.2, `pyyaml` 6.0.3.
+- Missing locally (installed automatically in Colab notebook cell): `wfdb`, `nbformat`/`jupyter`.
+- Command executed: `python -m unittest discover -s e22-3yp-Pulse-Care\code\tests\dataset_tests -v`
+  - **Exit code:** `0`
+  - **Result:** `Ran 8 tests in 1.467s — OK` (synthetic fixtures only; validates helper logic, plot rendering, and `.ipynb` JSON + cell syntax).
+
+### Pending / Limitations
+- **Real datasets not yet inspected:** Provide actual Google Drive paths or run `Pulse_Care_Stage2_Dataset_Exploration.ipynb` in Google Colab to execute Tasks 1, 3, 4, 5, 6, and 7 on ScientISST MOVE, MIT-BIH Arrhythmia, and NSTDB.
+- **WFDB record loading not tested against real `.hea/.dat/.atr` files yet** because `wfdb` and the raw datasets are not installed locally in this workspace.
+- **Stage 3 not started:** Awaiting actual Stage 2 dataset exploration report and user approval.

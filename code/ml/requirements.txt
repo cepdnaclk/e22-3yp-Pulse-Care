@@ -1,0 +1,12 @@
+# Pulse Care - Python ML & Signal Processing Dependencies
+# Stage 2: Dataset Exploration and ML Environment
+# (TensorFlow / Keras / TFLite will be added in Stage 7/10 when needed.)
+
+numpy>=1.26,<3.0
+pandas>=2.0,<3.0
+matplotlib>=3.8,<4.0
+scipy>=1.11,<2.0
+wfdb>=4.1,<5.0
+scikit-learn>=1.3,<2.0
+seaborn>=0.13,<1.0
+PyYAML>=6.0,<7.0
