@@ -13,8 +13,8 @@
 
 | Component | Owner | Selection Status | Interface / Pins | Provisional Rate |
 |---|---|---|---|---|
-| AD8232 (ECG front-end) | Board 1 | **Confirmed sensor** | ADC — **GPIO TBD** | 250 Hz (revisit in Stage 2/3) |
-| MPU6050 (3-axis accelerometer) | Board 1 | **Confirmed sensor** | I2C — **GPIO TBD** | 100 Hz (revisit in Stage 2/3) |
+| AD8232 (ECG front-end) | Board 1 | **Confirmed sensor** | ADC — **GPIO TBD** | 250 Hz (revisit in Stage 1A.2 / 1A.3) |
+| MPU6050 (3-axis accelerometer) | Board 1 | **Confirmed sensor** | I2C — **GPIO TBD** | 100 Hz (revisit in Stage 1A.2 / 1A.3) |
 | SpO2 sensor | Board 1 | **Model NOT confirmed** | **TBD** | 1 Hz (placeholder) |
 
 ## 3. Inter-Board Communication Link
@@ -27,12 +27,12 @@
 
 ## 4. Board 2 Outputs (Planned)
 
-- Warning LED and buzzer: **Proposed**, GPIO assignments **TBD**, deferred to Stage 10/11.
+- Warning LED and buzzer: **Proposed**, GPIO assignments **TBD**, deferred to Stage 2 (standalone ESP32 deployment / hardware integration).
 
 ## 5. Unconfirmed Hardware Details
 
 1. Exact SpO2 sensor model, supply voltage, bus protocol, library/driver requirements, and native sampling rate.
 2. Final AD8232 and MPU6050 GPIO pin assignments on Board 1 (confirming safe ADC1 channels if wireless/ESP-NOW is enabled).
 3. Final inter-board link choice (UART vs. ESP-NOW) and power/ground sharing between both DevKit V1 boards.
-4. Final sampling rates after auditing ScientISST MOVE, MIT-BIH Arrhythmia, and NSTDB in Stage 2.
+4. Final sampling rates after auditing ScientISST MOVE, MIT-BIH Arrhythmia, and NSTDB in Stage 1A.2.
 5. Electrical safety, enclosure, battery regulation, and ECG lead/electrode selection.

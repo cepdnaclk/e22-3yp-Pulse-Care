@@ -1,4 +1,4 @@
-"""Reusable signal statistics and quality metric helpers for Stage 2.
+"""Reusable signal statistics and quality metric helpers for Stage 1A.1 & 1A.2.
 
 Pure NumPy/Pandas utilities independent of future LMS and CNN modules.
 """

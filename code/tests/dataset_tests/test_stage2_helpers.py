@@ -1,4 +1,4 @@
-"""Unit tests for Stage 2 dataset exploration helper scripts.
+"""Unit tests for Stage 1A.1 & 1A.2 dataset exploration helper scripts.
 
 Uses synthetic temporary fixtures only — does NOT claim any real dataset results.
 """

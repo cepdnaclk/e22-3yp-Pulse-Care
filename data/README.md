@@ -16,7 +16,7 @@ MyDrive/PulseCare/datasets/
 ```
 
 Exact internal folder structures vary depending on how each dataset was downloaded.
-The Stage 2 notebook inspects the **actual** directory tree dynamically without
+The Stage 1A.1 & 1A.2 notebook inspects the **actual** directory tree dynamically without
 assuming filenames or sampling rates.
 
 ## Local Use
@@ -26,6 +26,6 @@ environment variables `SCIENTISST_MOVE_DIR`, `MITDB_DIR`, and `NSTDB_DIR`.
 
 ## Dataset Notes
 
-- **ScientISST MOVE:** Contains real movement recordings (ECG + motion). Do not assume clean ground-truth ECG exists.
-- **MIT-BIH Arrhythmia (`mitdb`):** Annotated ECG records for beat detection/classification. Always split by **record/patient**, never randomly across beats.
-- **MIT-BIH Noise Stress Test (`nstdb`):** Noise recordings and noisy stress-test versions of MIT-BIH records for robustness and denoising evaluation.
+- **ScientISST MOVE:** Contains real wearable movement recordings (ECG + accelerometer). Do not assume clean ground-truth ECG exists; preserve movement references for future LMS adaptive filtering (Stage 1A.4).
+- **MIT-BIH Arrhythmia (`mitdb`):** Annotated ECG records for beat detection/classification. Always split by **record/patient**, never randomly across beats; do not finalize CNN classes without inspecting actual annotations.
+- **MIT-BIH Noise Stress Test (`nstdb`):** Artificial/added noise stress-test recordings and noise sources for controlled robustness evaluation (distinct from real wearable movement artifacts in ScientISST MOVE).

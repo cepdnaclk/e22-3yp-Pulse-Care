@@ -1,10 +1,22 @@
-# Pulse Care – Stage 2: Dataset Exploration & ML Environment
+# Pulse Care – Stage 1A.1 & 1A.2: ML Environment Setup and Dataset Exploration
 
-This directory isolates Stage 2 dataset exploration from the completed **Stage 1
-two-ESP32 firmware/simulator foundation** (which remains untouched).
+This directory isolates **Stage 1A.1 & 1A.2 (ML Environment Setup and Dataset
+Exploration)** from the completed **two-ESP32 firmware/simulator foundation**
+(which remains untouched).
 
-> Note: Existing 0-byte scaffold `code/ml/notebooks/01_dataset_exploration.ipynb`
-> is left untouched; the active Stage 2 notebook lives here as requested.
+> **Stage numbering note:**
+> - **Stage 1A.1 & 1A.2** – ML Environment Setup and Dataset Exploration *(this work)*.
+> - **Stage 1A.3** – Preprocessing and Data Preparation *(next stage)*.
+> - **Stage 2** – Reserved for **standalone ESP32 deployment** (Board 1 + Board 2).
+>
+> The existing folder name `code/ml/stage2_dataset_exploration/` and notebook
+> filename are retained intentionally to avoid breaking paths, links, or imports.
+> The 0-byte scaffold `code/ml/notebooks/01_dataset_exploration.ipynb` is left untouched.
+
+## Architecture Context (Two-ESP32)
+
+- **ESP32 Board 1 (Acquisition):** AD8232 (ECG), MPU6050 (movement/accelerometer), SpO₂ (model TBD).
+- **ESP32 Board 2 (Processing):** Receives data from Board 1 and will eventually run LMS adaptive filtering (accelerometer references), signal quality assessment, R-peak detection, 1D CNN heartbeat classification (labelled ECG), and alert generation.
 
 ## Folder Structure
 
@@ -45,9 +57,12 @@ You can test the reusable helper scripts locally (using synthetic temporary fixt
 python -m unittest discover -s e22-3yp-Pulse-Care\code\tests\dataset_tests -v
 ```
 
-## Stage 2 Scope Boundaries
+## Stage 1A.1 & 1A.2 Scope Boundaries
 
 - No raw datasets committed to GitHub.
 - No fabricated dataset statistics or assumed sampling rates.
-- No LMS adaptive filtering or 1D CNN training implemented here.
-- No Stage 1 files modified.
+- Algorithm responsibilities remain strictly separate:
+  - **LMS** is an adaptive filtering algorithm using accelerometer references (future Stage 1A.4).
+  - **1D CNN** is a heartbeat classifier trained on appropriate labelled ECG data (future Stage 1A.7).
+- Neither LMS nor 1D CNN is implemented or trained here.
+- No Stage 1 firmware, communication protocol, simulator, or test files modified.

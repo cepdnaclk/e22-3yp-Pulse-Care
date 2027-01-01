@@ -1,4 +1,4 @@
-"""Reusable exploratory plotting helpers for Pulse Care Stage 2.
+"""Reusable exploratory plotting helpers for Pulse Care Stage 1A.1 & 1A.2.
 
 Produces clean figures for Jupyter/Colab display and optional PNG export.
 """

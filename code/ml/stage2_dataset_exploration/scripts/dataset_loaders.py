@@ -1,4 +1,4 @@
-"""Reusable dataset discovery and loading helpers for Pulse Care Stage 2.
+"""Reusable dataset discovery and loading helpers for Pulse Care Stage 1A.1 & 1A.2.
 
 Independent of future LMS adaptive filtering and 1D CNN modules.
 Does not hardcode dataset paths, file structures, or sampling frequencies.
